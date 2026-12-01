@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="Базар KG — объявления по всему Кыргызстану. Покупайте, продавайте и находите услуги.">
+<title>Базар KG — объявления Кыргызстана</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+:root{--g:#137547;--dark:#14251c;--muted:#68766e;--line:#e1e9e4;--bg:#f5f8f6;--white:#fff}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--dark);font-family:system-ui,-apple-system,Segoe UI,Arial,sans-serif}
+header{background:#fff;border-bottom:1px solid var(--line);position:sticky;top:0;z-index:5}.wrap{max-width:1120px;margin:auto;padding:0 16px}
+.top{height:66px;display:flex;align-items:center;justify-content:space-between;gap:10px}.logo{font-size:23px;font-weight:900;color:var(--g);letter-spacing:-1px}.logo span{color:var(--dark)}
+button,.btn{border:0;border-radius:10px;padding:12px 15px;background:var(--g);color:#fff;font-weight:750;cursor:pointer;text-decoration:none;display:inline-block}
+button.alt,.btn.alt{background:#edf5f0;color:var(--g);border:1px solid #d7e6dc}
+button:disabled{opacity:.5;cursor:not-allowed}
+.hero{background:linear-gradient(120deg,#e1f1e7,#f6faf7);padding:35px 0 27px}h1{font-size:clamp(29px,5vw,45px);line-height:1.08;letter-spacing:-1.2px;margin:0 0 10px}
+.hero p{color:#536158;line-height:1.5;margin:0 0 18px}.search{display:flex;gap:8px;background:#fff;padding:7px;border:1px solid var(--line);border-radius:13px;max-width:760px}
+input,select,textarea{font:inherit;border:1px solid var(--line);border-radius:9px;padding:12px;background:white;color:var(--dark);width:100%;min-width:0}
+.search input{border:0;outline:0}.filters{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}.filters select{max-width:220px}
+section{padding:25px 0}.head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:14px}h2{font-size:21px;margin:0}
+.cats,.cards{display:grid;gap:12px}.cats{grid-template-columns:repeat(4,1fr)}.cat{background:#fff;border:1px solid var(--line);border-radius:13px;padding:15px;text-align:left;color:var(--dark);min-height:80px}.cat b{display:block}.cat small,.muted{color:var(--muted);font-size:12px}
+.cards{grid-template-columns:repeat(3,1fr)}.card{background:#fff;border:1px solid var(--line);border-radius:14px;overflow:hidden}.photo{height:145px;background:#e8f0eb;display:flex;align-items:center;justify-content:center;font-size:42px;overflow:hidden}.photo img{width:100%;height:100%;object-fit:cover}.body{padding:13px}.price{font-size:19px;font-weight:850;margin:0 0 5px}.body h3{font-size:15px;margin:0 0 8px}.desc{font-size:13px;color:#526158;line-height:1.4;white-space:pre-wrap;overflow-wrap:anywhere}.meta{font-size:12px;color:var(--muted);margin:8px 0}.cardactions{display:flex;gap:7px;margin-top:10px}.cardactions a{flex:1;text-align:center;font-size:13px;padding:10px 7px}
+.banner{background:#183d2c;color:#fff;border-radius:17px;padding:22px;display:flex;align-items:center;justify-content:space-between;gap:16px}.banner p{color:#d5e6db;margin:6px 0 0;line-height:1.45}
+.status{padding:10px 12px;background:#fff7df;border:1px solid #f0dfae;border-radius:10px;color:#705619;font-size:13px;line-height:1.45;margin:12px 0}
+footer{padding:26px 0;border-top:1px solid var(--line);color:var(--muted);font-size:13px;margin-top:20px}
+.modal{display:none;position:fixed;inset:0;background:#0008;z-index:10;padding:15px;align-items:center;justify-content:center}.modal.show{display:flex}.panel{background:#fff;border-radius:16px;padding:20px;width:min(100%,510px);max-height:92vh;overflow:auto}.panel h2{margin-bottom:15px}.field{margin:10px 0}.field label{display:block;font-size:13px;font-weight:700;margin-bottom:5px}.actions{display:flex;gap:8px;justify-content:flex-end;margin-top:15px}.tiny{font-size:12px;color:var(--muted);line-height:1.5}.hidden{display:none!important}.empty{background:#fff;border:1px dashed #cbd9d0;padding:25px;text-align:center;border-radius:13px;color:var(--muted)}
+@media(max-width:700px){.cats{grid-template-columns:repeat(2,1fr)}.cards{grid-template-columns:repeat(2,1fr)}.banner{display:block}.banner .btn{margin-top:13px}}
+@media(max-width:430px){.top .btn{padding:10px;font-size:12px}.logo{font-size:20px}.cards{gap:8px}.photo{height:110px}.body{padding:10px}.cardactions{flex-direction:column}}
+</style>
+</head>
+<body>
+<header><div class="wrap top"><div class="logo">БАЗАР <span>KG</span></div><div style="display:flex;gap:7px"><button class="alt" onclick="openAuth()" id="authBtn">Войти</button><button onclick="openAd()">＋ Подать</button></div></div></header>
+<main>
+<div class="hero"><div class="wrap"><h1>Покупай и продавай<br>по всему Кыргызстану</h1><p>Объявления от людей и бизнеса. Найдите нужное или разместите своё бесплатно.</p>
+<div class="search"><input id="q" placeholder="Что ищете? Например, телёнок, телефон..." oninput="renderAds()"><button onclick="renderAds()">Найти</button></div>
+<div class="filters"><select id="cityFilter" onchange="renderAds()"><option value="">Все регионы</option><option>Бишкек</option><option>Ош</option><option>Жалал-Абад</option><option>Сузак</option><option>Каракол</option><option>Токмок</option><option>Нарын</option><option>Талас</option><option>Баткен</option><option>Другой</option></select>
+<select id="catFilter" onchange="renderAds()"><option value="">Все категории</option><option>Автомобили</option><option>Недвижимость</option><option>Животные</option><option>Техника</option><option>Работа</option><option>Услуги</option><option>Для дома</option><option>Другое</option></select></div></div></div>
+<section class="wrap"><div class="head"><h2>Категории</h2><span class="muted">Кыргызстан</span></div><div class="cats">
+<button class="cat" onclick="chooseCat('Автомобили')">🚗 <b>Автомобили</b><small>Продажа и покупка</small></button>
+<button class="cat" onclick="chooseCat('Недвижимость')">🏠 <b>Недвижимость</b><small>Дома и квартиры</small></button>
+<button class="cat" onclick="chooseCat('Животные')">🐄 <b>Животные</b><small>Скот и птица</small></button>
+<button class="cat" onclick="chooseCat('Техника')">📱 <b>Техника</b><small>Телефоны и электроника</small></button>
+<button class="cat" onclick="chooseCat('Работа')">💼 <b>Работа</b><small>Вакансии и подработка</small></button>
+<button class="cat" onclick="chooseCat('Услуги')">🛠️ <b>Услуги</b><small>Мастера и специалисты</small></button>
+<button class="cat" onclick="chooseCat('Для дома')">🛋️ <b>Для дома</b><small>Мебель и товары</small></button>
+<button class="cat" onclick="chooseCat('Другое')">📦 <b>Другое</b><small>Разные объявления</small></button>
+</div></section>
+<section class="wrap" id="listings"><div class="head"><h2>Свежие объявления</h2><span class="muted" id="count">Загрузка...</span></div><div id="setupNotice" class="status">Чтобы объявления сохранялись и были видны всем посетителям, подключите бесплатный проект Supabase по инструкции в README. Сейчас сайт работает в режиме предварительного просмотра.</div><div id="cards" class="cards"></div></section>
+<section class="wrap"><div class="banner"><div><h2>Продвиньте своё объявление</h2><p>Платное поднятие и рекламные места — способ монетизации площадки.</p></div><button class="alt" onclick="contactAdmin()">Узнать о рекламе</button></div></section>
+</main>
+<footer><div class="wrap">© 2026 Базар KG · Сервис объявлений Кыргызстана. Проверяйте товар и продавца лично перед оплатой. Администрация не выступает гарантом сделки.</div></footer>
+
+<div class="modal" id="authModal"><div class="panel"><h2>Аккаунт продавца</h2><div class="field"><label>Email</label><input id="email" type="email" placeholder="name@example.com"></div><div class="field"><label>Пароль (минимум 6 символов)</label><input id="password" type="password" placeholder="Пароль"></div><div class="actions"><button class="alt" onclick="closeModal('authModal')">Закрыть</button><button class="alt" onclick="signUp()">Регистрация</button><button onclick="signIn()">Войти</button></div><p class="tiny" id="authMsg">После регистрации может потребоваться подтверждение email.</p></div></div>
+<div class="modal" id="adModal"><div class="panel"><h2>Новое объявление</h2><form id="adForm" onsubmit="createAd(event)">
+<div class="field"><label>Название</label><input id="adTitle" required maxlength="90" placeholder="Например, продаю телёнка"></div>
+<div class="field"><label>Категория</label><select id="adCategory"><option>Автомобили</option><option>Недвижимость</option><option>Животные</option><option>Техника</option><option>Работа</option><option>Услуги</option><option>Для дома</option><option>Другое</option></select></div>
+<div class="field"><label>Цена в сомах (можно оставить пустым)</label><input id="adPrice" type="number" min="0" placeholder="Например, 25000"></div>
+<div class="field"><label>Город / район</label><input id="adCity" required placeholder="Например, Сузак"></div>
+<div class="field"><label>Телефон / WhatsApp</label><input id="adPhone" required placeholder="+996..."></div>
+<div class="field"><label>Ссылка на фотографию (необязательно)</label><input id="adImage" type="url" placeholder="https://..."></div>
+<div class="field"><label>Описание</label><textarea id="adDescription" rows="3" maxlength="1500" placeholder="Состояние, подробности, условия..."></textarea></div>
+<p class="tiny">Объявление попадёт на проверку и появится на сайте после одобрения модератором. Не публикуйте чужие персональные данные.</p>
+<div class="actions"><button type="button" class="alt" onclick="closeModal('adModal')">Отмена</button><button id="submitAdBtn">Отправить на проверку</button></div></form></div></div>
+<div class="modal" id="configModal"><div class="panel"><h2>Подключение базы данных</h2><p class="tiny">Вставьте Project URL и anon/public key из настроек Supabase. Никогда не вставляйте сюда service_role key.</p><div class="field"><label>Supabase Project URL</label><input id="sbUrl" placeholder="https://xxxxx.supabase.co"></div><div class="field"><label>Supabase anon/public key</label><textarea id="sbKey" rows="3" placeholder="eyJ..."></textarea></div><div class="actions"><button class="alt" onclick="closeModal('configModal')">Закрыть</button><button onclick="saveConfig()">Подключить</button></div></div></div>
+<script>
+const DEMO=[
+{id:'d1',title:'Автомобиль в хорошем состоянии',category:'Автомобили',price:650000,city:'Жалал-Абад',phone:'',description:'Демонстрационный пример. Здесь будут реальные объявления после подключения базы.',image_url:'',demo:true},
+{id:'d2',title:'Корова, подробности по телефону',category:'Животные',price:null,city:'Сузак',phone:'',description:'Демонстрационный пример объявления.',image_url:'',demo:true},
+{id:'d3',title:'Смартфон, отличное состояние',category:'Техника',price:18000,city:'Бишкек',phone:'',description:'Демонстрационный пример объявления.',image_url:'',demo:true}
+];
+let sb=null,ads=DEMO.slice(),currentUser=null;
+const $=id=>document.getElementById(id);
+function modal(id,show){$(id).classList.toggle('show',show)}function closeModal(id){modal(id,false)}
+function openAuth(){if(!sb){openConfig();return}modal('authModal',true)}
+function openConfig(){modal('configModal',true)}
+function openAd(){if(!sb){openConfig();return}if(!currentUser){openAuth();return}modal('adModal',true)}
+function money(v){return v===null||v===''?'Цена договорная':Number(v).toLocaleString('ru-RU')+' сом'}
+function safe(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function renderAds(){
+let q=$('q').value.toLowerCase().trim(),city=$('cityFilter').value,cat=$('catFilter').value;
+let list=ads.filter(a=>(!city||a.city===city)&&(!cat||a.category===cat)&&(`${a.title} ${a.description||''} ${a.city} ${a.category}`).toLowerCase().includes(q));
+$('count').textContent=list.length+' объявлений';
+$('cards').innerHTML=list.length?list.map(a=>`<article class="card"><div class="photo">${a.image_url?`<img src="${safe(a.image_url)}" alt="" onerror="this.parentElement.textContent='📦'">`:'📦'}</div><div class="body"><p class="price">${safe(money(a.price))}</p><h3>${safe(a.title)}</h3><div class="meta">${safe(a.city)} · ${safe(a.category)}</div><div class="desc">${safe(a.description||'')}</div><div class="cardactions">${a.phone?`<a class="btn" target="_blank" rel="noopener" href="https://wa.me/${safe(a.phone.replace(/\\D/g,''))}">WhatsApp</a>`:'<span class="tiny">Контакт не указан</span>'}</div></div></article>`).join(''):'<div class="empty" style="grid-column:1/-1">Объявлений пока нет. Будьте первым продавцом!</div>';
+}
+function chooseCat(c){$('catFilter').value=c;renderAds();$('listings').scrollIntoView({behavior:'smooth'})}
+function contactAdmin(){alert('Сначала укажите номер администратора в файле index.html (ADMIN_WHATSAPP), затем подключите WhatsApp-ссылку для рекламных заявок.')}
+async function saveConfig(){
+let url=$('sbUrl').value.trim(),key=$('sbKey').value.trim();
+if(!url.startsWith('https://')||!key){alert('Проверьте Project URL и anon/public key.');return}
+localStorage.setItem('bazar_sb_url',url);localStorage.setItem('bazar_sb_key',key);
+try{sb=window.supabase.createClient(url,key);await refreshSession();await loadAds();closeModal('configModal');$('setupNotice').textContent='База данных подключена. Новые объявления проходят модерацию перед публикацией.';alert('Подключение выполнено.');}
+catch(e){sb=null;alert('Не удалось подключиться: '+e.message)}
+}
+async function refreshSession(){let {data,error}=await sb.auth.getSession();if(error)throw error;currentUser=data.session?.user||null;updateAuthButton();sb.auth.onAuthStateChange((_event,session)=>{currentUser=session?.user||null;updateAuthButton()})}
+function updateAuthButton(){$('authBtn').textContent=currentUser?'Аккаунт':'Войти'}
+async function signUp(){let {data,error}=await sb.auth.signUp({email:$('email').value,password:$('password').value});$('authMsg').textContent=error?error.message:'Регистрация отправлена. Проверьте почту для подтверждения.';if(!error&&data.session){currentUser=data.user;updateAuthButton()}}
+async function signIn(){let {data,error}=await sb.auth.signInWithPassword({email:$('email').value,password:$('password').value});$('authMsg').textContent=error?error.message:'Вы вошли в аккаунт.';if(!error){currentUser=data.user;updateAuthButton();closeModal('authModal')}}
+async function loadAds(){
+if(!sb)return;let {data,error}=await sb.from('listings').select('id,title,category,price,city,phone,description,image_url,created_at').eq('status','approved').order('created_at',{ascending:false}).limit(100);
+if(error)throw error;ads=data||[];$('setupNotice').classList.add('hidden');renderAds()
+}
+async function createAd(e){
+e.preventDefault();if(!currentUser){alert('Сначала войдите в аккаунт.');return}
+let row={owner_id:currentUser.id,title:$('adTitle').value.trim(),category:$('adCategory').value,price:$('adPrice').value?Number($('adPrice').value):null,city:$('adCity').value.trim(),phone:$('adPhone').value.trim(),image_url:$('adImage').value.trim()||null,description:$('adDescription').value.trim(),status:'pending'};
+$('submitAdBtn').disabled=true;
+let {error}=await sb.from('listings').insert(row);$('submitAdBtn').disabled=false;
+if(error){alert('Ошибка: '+error.message);return}
+closeModal('adModal');$('adForm').reset();alert('Объявление отправлено модератору. После проверки оно появится на сайте.')
+}
+window.addEventListener('load',async()=>{
+let u=localStorage.getItem('bazar_sb_url'),k=localStorage.getItem('bazar_sb_key');
+if(u&&k){$('sbUrl').value=u;$('sbKey').value=k;try{sb=window.supabase.createClient(u,k);await refreshSession();await loadAds()}catch(e){$('setupNotice').textContent='Не удалось подключиться к базе: '+e.message+' Проверьте настройки Supabase.';sb=null}}
+else{renderAds()}
+});
+</script></body></html>
